@@ -56,19 +56,19 @@
     "link": ""
   },
   {
-    "id": "my0klok0",
-    "imagem": "trabalhos/my0klok0.jpg",
-    "titulo": "Miller Campeão — The King",
-    "categoria": "Esportes",
-    "descricao": "Arte comemorativa do título da Copa América de Minifútbol no Chile.",
-    "link": ""
-  },
-  {
     "id": "my0km87z",
     "imagem": "trabalhos/my0km880.jpg",
     "titulo": "Choperia — 9 mil seguidores",
     "categoria": "Alimentação",
     "descricao": "Arte de agradecimento pelo marco de 9 mil seguidores no Instagram.",
+    "link": ""
+  },
+  {
+    "id": "my0klok0",
+    "imagem": "trabalhos/my0klok0.jpg",
+    "titulo": "Miller Campeão — The King",
+    "categoria": "Esportes",
+    "descricao": "Arte comemorativa do título da Copa América de Minifútbol no Chile.",
     "link": ""
   },
   {

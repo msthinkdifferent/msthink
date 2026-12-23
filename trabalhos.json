@@ -62,13 +62,5 @@
     "categoria": "Eventos",
     "descricao": "",
     "link": ""
-  },
-  {
-    "id": "hamburgueria",
-    "titulo": "Chef Jhonys",
-    "categoria": "Alimentação",
-    "descricao": "Social media para hamburgueria, com identidade apetitosa e promoções em destaque.",
-    "imagem": "trabalhos/hamburgueria.jpg",
-    "link": ""
   }
 ]

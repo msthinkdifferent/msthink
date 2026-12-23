@@ -78,13 +78,5 @@
     "descricao": "Campanhas de instalação e planos para provedor de internet.",
     "imagem": "trabalhos/provedor-internet.jpg",
     "link": ""
-  },
-  {
-    "id": "restaurante-japones",
-    "titulo": "Restaurante japonês",
-    "categoria": "Alimentação",
-    "descricao": "Artes de cardápio, combos e datas comemorativas.",
-    "imagem": "trabalhos/restaurante-japones.jpg",
-    "link": ""
   }
 ]

@@ -1,0 +1,149 @@
+{
+  "geral": {
+    "marca": "MS",
+    "marcaDestaque": "Think Different",
+    "cor": "#e8262c",
+    "whatsapp": "5555997106984",
+    "email": "mikaelsanger@hotmail.com",
+    "rodape": "© 2026 Mikael Sanger · MS Think Different"
+  },
+  "menu": {
+    "trabalhos": "Trabalhos",
+    "sobre": "Sobre",
+    "pacotes": "Pacotes",
+    "contato": "Contato",
+    "botao": "WhatsApp"
+  },
+  "topo": {
+    "titulo": "Marketing digital que não segue a régua do",
+    "destaque": "óbvio.",
+    "texto": "Tráfego pago, estratégia, posicionamento e artes que fazem sua marca parar o scroll e vender. Desde 2017.",
+    "botaoPrincipal": "Fechar parceria",
+    "botaoSecundario": "Ver trabalhos"
+  },
+  "trabalhos": {
+    "titulo": "Trabalhos",
+    "filtroTodos": "Todos"
+  },
+  "sobre": {
+    "titulo": "Mikael Sanger",
+    "paragrafos": [
+      "Profissional de design gráfico e gestão de tráfego pago, atuando desde 2017 com negócios de diferentes segmentos.",
+      "Trabalho lado a lado com o cliente, do briefing à entrega final, com processo claro, prazos definidos e liberdade para ajustes."
+    ],
+    "servicos": [
+      "Tráfego pago",
+      "Estratégia",
+      "Posicionamento",
+      "Identidade visual",
+      "Social media",
+      "Edição de vídeo"
+    ]
+  },
+  "processo": {
+    "titulo": "Como funciona",
+    "passos": [
+      {
+        "titulo": "Início",
+        "texto": "Entrada de 50% para começar o projeto."
+      },
+      {
+        "titulo": "Produção",
+        "texto": "Criação das artes com base no briefing."
+      },
+      {
+        "titulo": "Apresentação",
+        "texto": "Artes enviadas para sua aprovação."
+      },
+      {
+        "titulo": "Alterações",
+        "texto": "Até 2 gratuitas antes da entrega final."
+      },
+      {
+        "titulo": "Entrega",
+        "texto": "Arquivos finais em alta qualidade."
+      }
+    ]
+  },
+  "pacotes": {
+    "titulo": "Pacotes e serviços",
+    "botao": "Escolher",
+    "grupos": [
+      {
+        "titulo": "Design de artes",
+        "itens": [
+          {
+            "nome": "One",
+            "preco": "R$ 40",
+            "descricao": "1 arte avulsa, em alta qualidade.",
+            "destaque": false
+          },
+          {
+            "nome": "Small",
+            "preco": "R$ 50",
+            "descricao": "Pacote de entrada. Arte avulsa sai por R$ 40.",
+            "destaque": false
+          },
+          {
+            "nome": "Medium",
+            "preco": "Sob consulta",
+            "descricao": "Economize R$ 100. Banco de imagens pago, Feed e Stories.",
+            "destaque": true
+          },
+          {
+            "nome": "Plus",
+            "preco": "R$ 400",
+            "descricao": "Identidade visual base, em PDF e PNG, com amostras.",
+            "destaque": false
+          }
+        ]
+      },
+      {
+        "titulo": "Outros serviços",
+        "itens": [
+          {
+            "nome": "Logomarca",
+            "preco": "R$ 500",
+            "descricao": "Valor base. Logotipo personalizado em alta qualidade.",
+            "destaque": false
+          },
+          {
+            "nome": "Marca + Manual",
+            "preco": "R$ 850",
+            "descricao": "Criação de marca completa com manual de uso.",
+            "destaque": false
+          },
+          {
+            "nome": "Edição de vídeo",
+            "preco": "R$ 79,90",
+            "descricao": "A partir de. Cortes, legendas e trilha para redes.",
+            "destaque": false
+          }
+        ]
+      }
+    ]
+  },
+  "condicoes": {
+    "titulo": "Condições gerais",
+    "itens": [
+      {
+        "titulo": "Prazo",
+        "texto": "Após o pacote com a quantidade de artes ser definido, o prazo de entrega é ajustado. Solicitações enviadas aos sábados, domingos e feriados só são atendidas no próximo dia útil."
+      },
+      {
+        "titulo": "Alterações",
+        "texto": "O cliente tem direito a 2 alterações grátis no design da arte final, desde que não fujam completamente da ideia do briefing inicial. Após a segunda alteração, é cobrada uma taxa de 70% do valor da arte unitária para alterações significativas."
+      },
+      {
+        "titulo": "Observações",
+        "texto": "As fotos utilizadas são de banco de imagem pago, mas o cliente tem total liberdade de enviar fotos da própria empresa, desde que estejam em alta qualidade. O logo da empresa deve ser enviado por e-mail em .PDF, .PNG ou .AI."
+      }
+    ]
+  },
+  "contato": {
+    "titulo": "Bora tirar sua marca do modo padrão?",
+    "botaoWhatsapp": "Chamar no WhatsApp",
+    "botaoEmail": "Enviar e-mail",
+    "observacao": "Chave Pix: o e-mail acima"
+  }
+}

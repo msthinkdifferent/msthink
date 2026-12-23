@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob: https://raw.githubusercontent.com; connect-src https://api.github.com; form-action 'none'; base-uri 'none'">
+<title>Painel — MS Think Different</title>
+<link rel="icon" href="LOGO-MS-FAV.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:400 15px/1.6 system-ui,sans-serif;background:#f6f6f5;color:#1c1c1f;padding:32px 16px}
+main{max-width:640px;margin:0 auto;display:grid;gap:16px}
+h1{font-size:1.4rem}h2{font-size:1.05rem}
+.card{background:#fff;border:1px solid #e8e8e6;border-radius:14px;padding:24px;display:grid;gap:14px}
+label{display:grid;gap:5px;font-weight:600;font-size:.88rem}
+input,textarea{font:inherit;padding:10px 12px;border:1px solid #d8d8d5;border-radius:9px;width:100%}
+button{font:600 .9rem system-ui,sans-serif;padding:10px 18px;border-radius:99px;border:1px solid #d8d8d5;background:#fff;cursor:pointer}
+button.red{background:#e8262c;border-color:#e8262c;color:#fff}button:disabled{opacity:.45;cursor:default}
+nav{display:flex;gap:8px}nav button.on{background:#1c1c1f;border-color:#1c1c1f;color:#fff}
+fieldset{border:1px solid #e8e8e6;border-radius:10px;padding:14px;display:grid;gap:12px;min-width:0}
+legend{font-weight:700;padding:0 6px}
+summary{cursor:pointer;font-weight:700}details.card{display:block}details.card>div{display:grid;gap:14px;margin-top:16px}
+input[type=color]{height:44px;padding:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.item{display:flex;gap:14px;align-items:center;border-top:1px solid #eee;padding-top:12px}
+.item img{width:64px;height:64px;object-fit:cover;border-radius:8px}.item div:nth-child(2){flex:1;min-width:0}
+.item button{padding:6px 11px}
+#msg{position:sticky;bottom:12px;background:#1c1c1f;color:#fff;border-radius:10px;padding:12px 16px}
+#msg:empty{display:none}
+p.dica{color:#6b6b70;font-size:.86rem}
+#preview{max-height:180px;border-radius:8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div class="row" style="justify-content:space-between"><h1>Painel do site</h1><a href="./">Ver site →</a></div>
+
+  <form class="card" id="login">
+    <h2 id="loginTitulo">Primeiro acesso</h2>
+    <label id="campoToken">Chave de acesso do GitHub<input type="password" id="token" autocomplete="off"></label>
+    <label><span id="rotuloSenha">Crie uma senha (mínimo 8 caracteres)</span><input type="password" id="senha" required></label>
+    <label id="campoConfirma">Repita a senha<input type="password" id="confirma" autocomplete="new-password"></label>
+    <div class="row"><button class="red" id="entrarBtn">Criar senha e entrar</button><button type="button" id="esqueci" hidden>Esqueci a senha</button></div>
+    <p class="dica" id="dicaToken">A chave só é pedida neste primeiro acesso em cada aparelho. Crie em github.com → Settings → Developer settings → Fine-grained tokens, com acesso só ao repositório <b>msthink</b> e permissão <b>Contents: Read and write</b>.</p>
+  </form>
+
+  <nav id="abas" hidden><button type="button" id="abaTrab" class="on">Trabalhos</button><button type="button" id="abaText">Textos e preços</button></nav>
+
+  <form id="textos" hidden style="display:grid;gap:12px"><div id="campos" style="display:grid;gap:12px"></div><button class="red" id="salvarTextos">Salvar textos e preços</button></form>
+
+  <form class="card" id="form" hidden>
+    <h2 id="formTitulo">Novo trabalho</h2>
+    <label>Imagem<input type="file" id="arquivo" accept="image/jpeg,image/png,image/webp"></label>
+    <img id="preview" hidden alt="">
+    <label>Título<input id="titulo" required maxlength="80"></label>
+    <label>Categoria<input id="categoria" list="cats" required maxlength="40"></label><datalist id="cats"></datalist>
+    <label>Descrição<textarea id="descricao" rows="2" maxlength="240"></textarea></label>
+    <label>Link (opcional: vídeo, Instagram, site)<input type="url" id="link" placeholder="https://"></label>
+    <div class="row"><button class="red" id="salvar">Publicar</button><button type="button" id="cancelar" hidden>Cancelar</button></div>
+  </form>
+
+  <div class="card" id="lista" hidden><div class="row" style="justify-content:space-between"><h2>Publicados</h2><button id="sair">Sair</button></div><div id="itens" style="display:grid;gap:12px"></div></div>
+  <div id="msg" role="status"></div>
+</main>
+<script>
+const REPO='msthinkdifferent/msthink',API=`https://api.github.com/repos/${REPO}`,JSONF='trabalhos.json';
+const $=id=>document.getElementById(id);
+let token='',itens=[],editando=null,imagem=null,ocupado=false;
+// A chave do GitHub fica neste navegador, criptografada com a sua senha (PBKDF2 + AES-GCM)
+const COFRE='mst-cofre';
+const cofre={ler(){try{return JSON.parse(localStorage.getItem(COFRE))}catch{return null}},gravar(v){localStorage.setItem(COFRE,JSON.stringify(v))},apagar(){try{localStorage.removeItem(COFRE)}catch{}}};
+const bytes=a=>btoa(String.fromCharCode(...new Uint8Array(a))),deB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function derivar(senha,sal){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(senha),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:sal,iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function trancar(chave,senha){
+  const sal=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const d=await crypto.subtle.encrypt({name:'AES-GCM',iv},await derivar(senha,sal),new TextEncoder().encode(chave));
+  cofre.gravar({sal:bytes(sal),iv:bytes(iv),dados:bytes(d)});
+}
+async function abrir(v,senha){
+  return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:deB64(v.iv)},await derivar(senha,deB64(v.sal)),deB64(v.dados)));
+}
+const msg=t=>$('msg').textContent=t;
+
+async function gh(path,method='GET',body){
+  const r=await fetch(API+path,{method,cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},body:body&&JSON.stringify(body)});
+  if(!r.ok){
+    const e=new Error({401:'Chave inválida ou vencida.',403:'A chave não tem permissão de escrita.',404:'Arquivo ou repositório não encontrado para essa chave.',409:'O site mudou enquanto você editava. Tente de novo.'}[r.status]||'Erro do GitHub ('+r.status+').');
+    e.status=r.status;throw e;
+  }
+  return r.json();
+}
+const b64=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+const unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+
+async function carregar(){
+  const f=await gh('/contents/'+JSONF);
+  return {sha:f.sha,lista:JSON.parse(unb64(f.content))};
+}
+// Sempre relê o arquivo antes de gravar, para não sobrescrever mudanças de outro aparelho
+async function gravar(mudar,mensagem){
+  const {sha,lista}=await carregar();
+  const nova=mudar(lista);
+  await gh('/contents/'+JSONF,'PUT',{message:mensagem,sha,content:b64(JSON.stringify(nova,null,2)+'\n')});
+  itens=nova;desenhar();
+}
+async function apagarImagem(path){
+  if(!path||!path.startsWith('trabalhos/'))return;
+  try{const f=await gh('/contents/'+path);await gh('/contents/'+path,'DELETE',{message:'Remove imagem '+path,sha:f.sha})}catch(e){if(e.status!==404)console.warn(e)}
+}
+async function reduzir(file){
+  const img=await createImageBitmap(file),k=Math.min(1,1600/Math.max(img.width,img.height));
+  const c=Object.assign(document.createElement('canvas'),{width:Math.round(img.width*k),height:Math.round(img.height*k)}),x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',.86);
+}
+async function executar(fn,ok){
+  if(ocupado)return;ocupado=true;$('salvar').disabled=$('salvarTextos').disabled=true;msg('Salvando…');
+  try{await fn();msg(ok)}catch(e){msg(e.message)}
+  ocupado=false;$('salvar').disabled=$('salvarTextos').disabled=false;
+}
+function limpar(){
+  editando=null;imagem=null;$('form').reset();$('preview').hidden=true;$('cancelar').hidden=true;
+  $('formTitulo').textContent='Novo trabalho';$('salvar').textContent='Publicar';
+}
+function desenhar(){
+  const el=(t,p={})=>Object.assign(document.createElement(t),p);
+  $('cats').replaceChildren(...[...new Set(itens.map(t=>t.categoria))].map(c=>el('option',{value:c})));
+  $('itens').replaceChildren(...itens.map((t,i)=>{
+    const linha=el('div',{className:'item'}),txt=el('div'),acoes=el('div',{className:'row'});
+    txt.append(el('b',{textContent:t.titulo}),el('br'),el('span',{textContent:t.categoria}));
+    const bt=(texto,titulo,fn)=>el('button',{type:'button',textContent:texto,title:titulo,onclick:fn});
+    const mover=d=>executar(()=>gravar(l=>{const a=l.findIndex(x=>x.id===t.id),b=a+d;if(a>=0&&l[b])[l[a],l[b]]=[l[b],l[a]];return l},'Reordena trabalhos'),'Ordem atualizada.');
+    acoes.append(bt('↑','Subir',()=>mover(-1)),bt('↓','Descer',()=>mover(1)),
+      bt('Editar','Editar',()=>{limpar();editando=t;for(const k of ['titulo','categoria','descricao','link'])$(k).value=t[k]||'';$('formTitulo').textContent='Editando: '+t.titulo;$('salvar').textContent='Salvar';$('cancelar').hidden=false;scrollTo({top:0,behavior:'smooth'})}),
+      bt('Excluir','Excluir',()=>{if(confirm('Excluir "'+t.titulo+'" do site?'))executar(async()=>{await gravar(l=>l.filter(x=>x.id!==t.id),'Remove trabalho: '+t.titulo);await apagarImagem(t.imagem);if(editando?.id===t.id)limpar()},'Excluído.')}));
+    linha.append(el('img',{src:`https://raw.githubusercontent.com/${REPO}/HEAD/${t.imagem}`,alt:''}),txt,acoes);
+    return linha;
+  }));
+}
+async function entrar(t){
+  token=t;
+  try{
+    itens=(await carregar()).lista;await carregarTextos();
+    $('login').hidden=true;$('abas').hidden=false;aba(false);desenhar();return true;
+  }catch(e){token='';msg(e.message);return false}
+}
+function modoLogin(){
+  const tem=!!cofre.ler();
+  $('loginTitulo').textContent=tem?'Entrar':'Primeiro acesso';
+  $('rotuloSenha').textContent=tem?'Senha':'Crie uma senha (mínimo 8 caracteres)';
+  $('senha').autocomplete=tem?'current-password':'new-password';
+  $('campoToken').hidden=$('campoConfirma').hidden=$('dicaToken').hidden=tem;
+  $('esqueci').hidden=!tem;$('entrarBtn').textContent=tem?'Entrar':'Criar senha e entrar';
+}
+$('login').onsubmit=async e=>{
+  e.preventDefault();
+  const v=cofre.ler(),senha=$('senha').value;
+  let t=$('token').value.trim();
+  if(!v){
+    if(!t)return msg('Cole a chave do GitHub.');
+    if(senha.length<8)return msg('A senha precisa ter pelo menos 8 caracteres.');
+    if(senha!==$('confirma').value)return msg('As senhas não são iguais.');
+  }
+  $('entrarBtn').disabled=true;msg('Entrando…');
+  try{
+    if(v){
+      try{t=await abrir(v,senha)}catch{return msg('Senha incorreta.')}
+      await entrar(t);
+    }else if(await entrar(t)){
+      try{await trancar(t,senha)}catch{msg('Entrou, mas este navegador não deixou salvar a senha.')}
+    }
+    if(token)$('login').reset();
+  }finally{$('entrarBtn').disabled=false}
+};
+$('esqueci').onclick=()=>{if(confirm('Apagar a senha deste aparelho? Você vai precisar da chave do GitHub de novo.')){cofre.apagar();modoLogin();msg('')}};
+$('sair').onclick=()=>location.reload();
+$('cancelar').onclick=limpar;
+$('arquivo').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{imagem=await reduzir(f);$('preview').src=imagem;$('preview').hidden=false}catch{imagem=null;msg('Não consegui ler essa imagem. Use JPG, PNG ou WEBP.')}
+};
+$('form').onsubmit=e=>{
+  e.preventDefault();
+  if(!editando&&!imagem)return msg('Escolha uma imagem.');
+  const antigo=editando;
+  executar(async()=>{
+    const t={id:antigo?.id||Date.now().toString(36),imagem:antigo?.imagem};
+    for(const k of ['titulo','categoria','descricao','link'])t[k]=$(k).value.trim();
+    if(imagem){
+      t.imagem=`trabalhos/${Date.now().toString(36)}.jpg`;
+      await gh('/contents/'+t.imagem,'PUT',{message:'Imagem: '+t.titulo,content:imagem.split(',')[1]});
+    }
+    await gravar(l=>antigo?l.map(x=>x.id===antigo.id?t:x):[t,...l],(antigo?'Edita':'Adiciona')+' trabalho: '+t.titulo);
+    if(antigo&&imagem)await apagarImagem(antigo.imagem);
+    limpar();
+  },'Publicado! O site atualiza em 1 a 2 minutos.');
+};
+// ---- Textos e preços ----
+let conteudo=null,shaConteudo='';
+const NOMES={geral:'Geral (marca, cor, contatos)',menu:'Menu',topo:'Topo do site',trabalhos:'Seção de trabalhos',sobre:'Sobre você',processo:'Como funciona',pacotes:'Pacotes e preços',condicoes:'Condições gerais',contato:'Contato',
+  marca:'Nome (parte escura)',marcaDestaque:'Nome (parte colorida)',cor:'Cor principal',whatsapp:'WhatsApp (com 55 e DDD)',email:'E-mail',rodape:'Rodapé',botao:'Texto do botão',titulo:'Título',destaque:'Trecho colorido',texto:'Texto',
+  botaoPrincipal:'Botão principal',botaoSecundario:'Segundo botão',filtroTodos:'Nome do filtro "Todos"',paragrafos:'Parágrafos',servicos:'Lista de serviços',passos:'Passos',grupos:'Grupos de preços',itens:'Itens',nome:'Nome',preco:'Preço',descricao:'Descrição',
+  botaoWhatsapp:'Botão do WhatsApp',botaoEmail:'Botão de e-mail',observacao:'Observação (Pix etc.)'};
+const no=(t,p={},...f)=>{const e=Object.assign(document.createElement(t),p);e.append(...f);return e};
+const MODELOS={paragrafos:'',servicos:'',passos:{titulo:'',texto:''},grupos:{titulo:'',itens:[]}};
+function campo(obj,k,rotulo){
+  const v=obj[k],nome=rotulo||NOMES[k]||k;
+  if(Array.isArray(v))return lista(v,k,nome);
+  if(v&&typeof v==='object')return no('fieldset',{},no('legend',{textContent:nome}),...Object.keys(v).map(x=>campo(v,x)));
+  if(typeof v==='boolean'){const i=no('input',{type:'checkbox',checked:v,onchange:()=>obj[k]=i.checked});i.style.width='auto';return no('label',{className:'row'},i,'Destacar com borda colorida')}
+  const longo=k!=='cor'&&(String(v).length>60||k==='texto'||k==='descricao');
+  const i=no(longo?'textarea':'input',{value:v,oninput:()=>obj[k]=i.value});
+  if(longo)i.rows=3;else if(k==='cor')i.type='color';
+  return no('label',{},nome,i);
+}
+function lista(arr,k,nome){
+  const caixa=no('fieldset');
+  const ehPreco=k==='itens'&&arr!==conteudo.condicoes.itens;
+  const novo=()=>k==='itens'?(ehPreco?{nome:'',preco:'',descricao:'',destaque:false}:{titulo:'',texto:''}):structuredClone(MODELOS[k]);
+  const pintar=()=>{
+    caixa.replaceChildren(no('legend',{textContent:nome}),...arr.map((item,n)=>{
+      const bt=(t,fn)=>no('button',{type:'button',textContent:t,onclick:()=>{fn();pintar()}});
+      const mover=d=>{if(arr[n+d]!==undefined)[arr[n],arr[n+d]]=[arr[n+d],arr[n]]};
+      const acoes=no('div',{className:'row'},bt('↑',()=>mover(-1)),bt('↓',()=>mover(1)),bt('Remover',()=>{if(confirm('Remover este item?'))arr.splice(n,1)}));
+      return typeof item==='string'?no('div',{className:'card'},campo(arr,n,'Item '+(n+1)),acoes):no('fieldset',{},no('legend',{textContent:item.nome||item.titulo||'Novo item'}),...Object.keys(item).map(x=>campo(item,x)),acoes);
+    }),no('button',{type:'button',textContent:'+ Adicionar',onclick:()=>{arr.push(novo());pintar()}}));
+  };
+  pintar();return caixa;
+}
+function desenharTextos(){
+  $('campos').replaceChildren(...Object.keys(conteudo).map(s=>no('details',{className:'card'},no('summary',{textContent:NOMES[s]||s}),no('div',{},...Object.keys(conteudo[s]).map(k=>campo(conteudo[s],k))))));
+}
+async function carregarTextos(){
+  const f=await gh('/contents/conteudo.json');
+  shaConteudo=f.sha;conteudo=JSON.parse(unb64(f.content));desenharTextos();
+}
+$('textos').onsubmit=e=>{
+  e.preventDefault();
+  executar(async()=>{
+    const r=await gh('/contents/conteudo.json','PUT',{message:'Atualiza textos e preços pelo painel',sha:shaConteudo,content:b64(JSON.stringify(conteudo,null,2)+'\n')});
+    shaConteudo=r.content.sha;
+  },'Salvo! O site atualiza em 1 a 2 minutos.');
+};
+function aba(textos){
+  $('textos').hidden=!textos;$('form').hidden=$('lista').hidden=textos;
+  $('abaText').classList.toggle('on',textos);$('abaTrab').classList.toggle('on',!textos);msg('');
+}
+$('abaTrab').onclick=()=>aba(false);$('abaText').onclick=()=>aba(true);
+
+modoLogin();
+</script>
+</body>
+</html>

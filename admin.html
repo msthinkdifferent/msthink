@@ -25,8 +25,11 @@ summary{cursor:pointer;font-weight:700}details.card{display:block}details.card>d
 input[type=color]{height:44px;padding:4px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .item{display:flex;gap:14px;align-items:center;border-top:1px solid #eee;padding-top:12px}
-.item img{width:64px;height:64px;object-fit:cover;border-radius:8px}.item div:nth-child(2){flex:1;min-width:0}
+.item img{width:64px;height:64px;object-fit:cover;border-radius:8px}.item .info{flex:1;min-width:0}
 .item button{padding:6px 11px}
+.item{cursor:grab;user-select:none;background:#fff}
+.item.arrastando{cursor:grabbing;box-shadow:0 8px 24px rgba(0,0,0,.18);border-radius:10px;position:relative;z-index:1}
+.pega{touch-action:none;color:#9a9aa0;font-size:1.3rem;padding:8px 2px}
 #msg{position:sticky;bottom:12px;background:#1c1c1f;color:#fff;border-radius:10px;padding:12px 16px}
 #msg:empty{display:none}
 p.dica{color:#6b6b70;font-size:.86rem}
@@ -62,7 +65,7 @@ p.dica{color:#6b6b70;font-size:.86rem}
     <div class="row"><button class="red" id="salvar">Publicar</button><button type="button" id="cancelar" hidden>Cancelar</button></div>
   </form>
 
-  <div class="card" id="lista" hidden><div class="row" style="justify-content:space-between"><h2>Publicados</h2><button id="sair">Sair</button></div><div id="itens" style="display:grid;gap:12px"></div></div>
+  <div class="card" id="lista" hidden><div class="row" style="justify-content:space-between"><h2>Publicados</h2><button id="sair">Sair</button></div><p class="dica">Clique e arraste para mudar a ordem.</p><div id="itens" style="display:grid;gap:12px"></div></div>
   <div id="msg" role="status"></div>
 </main>
 <script>
@@ -132,16 +135,48 @@ function desenhar(){
   const el=(t,p={})=>Object.assign(document.createElement(t),p);
   $('cats').replaceChildren(...[...new Set(itens.map(t=>t.categoria))].map(c=>el('option',{value:c})));
   $('itens').replaceChildren(...itens.map((t,i)=>{
-    const linha=el('div',{className:'item'}),txt=el('div'),acoes=el('div',{className:'row'});
+    const linha=el('div',{className:'item'}),txt=el('div',{className:'info'}),acoes=el('div',{className:'row'});
     txt.append(el('b',{textContent:t.titulo}),el('br'),el('span',{textContent:t.categoria}));
     const bt=(texto,titulo,fn)=>el('button',{type:'button',textContent:texto,title:titulo,onclick:fn});
     const mover=d=>executar(()=>gravar(l=>{const a=l.findIndex(x=>x.id===t.id),b=a+d;if(a>=0&&l[b])[l[a],l[b]]=[l[b],l[a]];return l},'Reordena trabalhos'),'Ordem atualizada.');
     acoes.append(bt('↑','Subir',()=>mover(-1)),bt('↓','Descer',()=>mover(1)),
       bt('Editar','Editar',()=>{limpar();editando=t;for(const k of ['titulo','categoria','descricao','link'])$(k).value=t[k]||'';$('formTitulo').textContent='Editando: '+t.titulo;$('salvar').textContent='Salvar';$('cancelar').hidden=false;scrollTo({top:0,behavior:'smooth'})}),
       bt('Excluir','Excluir',()=>{if(confirm('Excluir "'+t.titulo+'" do site?'))executar(async()=>{await gravar(l=>l.filter(x=>x.id!==t.id),'Remove trabalho: '+t.titulo);await apagarImagem(t.imagem);if(editando?.id===t.id)limpar()},'Excluído.')}));
-    linha.append(el('img',{src:`https://raw.githubusercontent.com/${REPO}/HEAD/${t.imagem}`,alt:''}),txt,acoes);
+    linha.dataset.id=t.id;linha.onpointerdown=arrastar;
+    linha.append(el('span',{className:'pega',textContent:'⠿',title:'Arrastar'}),el('img',{src:`https://raw.githubusercontent.com/${REPO}/HEAD/${t.imagem}`,alt:'',draggable:false}),txt,acoes);
     return linha;
   }));
+}
+// Arrastar para reordenar (mouse em qualquer parte da linha; no toque, pela alça)
+function arrastar(e){
+  const linha=e.currentTarget,caixa=$('itens');
+  if(ocupado||e.button!==0||e.target.closest('button')||(e.pointerType!=='mouse'&&!e.target.closest('.pega')))return;
+  e.preventDefault();
+  const ordem=()=>[...caixa.children].map(l=>l.dataset.id),antes=ordem().join();
+  let y=e.clientY;
+  const posicionar=()=>{
+    const outras=[...caixa.children].filter(l=>l!==linha);
+    const alvo=outras.find(l=>{const r=l.getBoundingClientRect();return y<r.top+r.height/2})||null;
+    if(linha.nextElementSibling!==alvo)caixa.insertBefore(linha,alvo);
+  };
+  // rola a página quando o ponteiro chega perto da borda
+  const rolagem=setInterval(()=>{const d=y<70?-14:y>innerHeight-70?14:0;if(d){scrollBy(0,d);posicionar()}},16);
+  const mover=ev=>{if(ev.pointerId!==e.pointerId)return;y=ev.clientY;posicionar()};
+  const fim=ev=>{
+    if(ev.pointerId!==e.pointerId)return;
+    clearInterval(rolagem);linha.classList.remove('arrastando');
+    removeEventListener('pointermove',mover);removeEventListener('pointerup',fim);removeEventListener('pointercancel',fim);
+    const nova=ordem();
+    if(ev.type==='pointercancel')return desenhar();
+    if(nova.join()===antes)return;
+    const pos=id=>nova.indexOf(id);
+    executar(async()=>{
+      try{await gravar(l=>l.sort((a,b)=>pos(a.id)-pos(b.id)),'Reordena trabalhos')}
+      catch(err){desenhar();throw err}
+    },'Ordem atualizada.');
+  };
+  linha.classList.add('arrastando');
+  addEventListener('pointermove',mover);addEventListener('pointerup',fim);addEventListener('pointercancel',fim);
 }
 async function entrar(t){
   token=t;

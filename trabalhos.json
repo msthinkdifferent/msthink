@@ -16,14 +16,6 @@
     "link": ""
   },
   {
-    "id": "my0ky9xm",
-    "imagem": "trabalhos/my0ky9xm.jpg",
-    "titulo": "Kitsune — Comece bem o ano",
-    "categoria": "Alimentação",
-    "descricao": "Arte de início de ano para a Kitsune Fusion Food.",
-    "link": ""
-  },
-  {
     "id": "my0kx4va",
     "imagem": "trabalhos/my0kx4va.jpg",
     "titulo": "Kitsune — Dia Internacional da Mulher",
@@ -69,6 +61,14 @@
     "titulo": "Dia de Jogo — Bitello (The King)",
     "categoria": "Esportes",
     "descricao": "Story de chamada para jogo do The King, com transmissão ao vivo na Twitch.",
+    "link": ""
+  },
+  {
+    "id": "my0ky9xm",
+    "imagem": "trabalhos/my0ky9xm.jpg",
+    "titulo": "Kitsune — Comece bem o ano",
+    "categoria": "Alimentação",
+    "descricao": "Arte de início de ano para a Kitsune Fusion Food.",
     "link": ""
   },
   {
